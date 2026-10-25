@@ -5,9 +5,11 @@ import dotenv
 import time
 import warnings
 import math
+import random
 
 dotenv.load_dotenv()
 QUARTER_NAME = os.environ["QUARTER"]
+BOUNDARY_QUERY = '["admin_level"="10"]'#'["place"="quarter"]'
 
 with warnings.catch_warnings(action="ignore",category=DeprecationWarning):
     api = overpass.API(user_agent="Ant Colony Simulation on Open Street Map (d00zyl1v3@gmail.com)", debug=False, timeout=(25,120))
@@ -26,9 +28,9 @@ def get_quarter(quarter_name: str) -> dict:
                 with warnings.catch_warnings(action="ignore",category=DeprecationWarning):
                     quarter = api.get(f"""
                                         (
-                                            area["name"="Lunetten"]["place"="quarter"]->.a;
-                                            relation["boundary"]["name"="Lunetten"]["place"="quarter"](area.a);
-                                            way["highway"~"(footway|pedestrian|living_street|residential|service|cycleway|path|unclassified|footpath)"](area.a);
+                                            area["name"={QUARTER_NAME}]{BOUNDARY_QUERY}->.a;
+                                            relation["boundary"]["name"={QUARTER_NAME}]{BOUNDARY_QUERY}(area.a);
+                                            way["highway"~"(footway|pedestrian|living_street|residential|service|cycleway|path|unclassified|footpath|steps|platform)"](area.a);
                                             node["shop"="supermarket"](area.a);
                                         );
                                         """, responseformat="json", verbosity="geom")
@@ -57,18 +59,20 @@ assert isinstance(parsed_quarter["nodes"], list)
 connections: list[tuple[int,int]] = []
 for element in quarter["elements"]:
     if element["type"] == "way":
-        has_houses = element["tags"]["highway"] in ("residential", "living_street")
+        needs_house = element["tags"]["highway"] in ("residential", "living_street")
         if "nodes" in element.keys() and "geometry" in element.keys():
             way_nodes: list[int] = element["nodes"]
             geometry: list[dict[str,float]] = element["geometry"]
             for i in range(len(way_nodes)-1):
                 connections.append((way_nodes[i],way_nodes[i+1]))
+                is_house = needs_house and random.random() < 1/len(way_nodes)
+                if is_house: needs_house = False
                 if way_nodes[i] not in nodes.keys():
                     nodes[way_nodes[i]] = {
                         "id": way_nodes[i],
                         "lat": geometry[i]["lat"],
                         "lon": geometry[i]["lon"],
-                        "facility": "nest" if has_houses else None
+                        "facility": "nest" if is_house else None
                     }
             if way_nodes[-1] not in nodes.keys():
                 nodes[way_nodes[-1]] = {
@@ -107,7 +111,6 @@ for facility in facilities:
             closest_node = node_id
             smallest_distance = distance
     assert closest_node is not None
-    print(closest_node, smallest_distance)
     nodes[closest_node]["facility"] = facility["facility"]
         
             
