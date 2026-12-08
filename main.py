@@ -9,7 +9,7 @@ import random
 
 dotenv.load_dotenv()
 QUARTER_NAME = os.environ["QUARTER"]
-BOUNDARY_QUERY = '["admin_level"="10"]'#'["place"="quarter"]'
+BOUNDARY_QUERY = '["place"="suburb"]'#'["admin_level"="10"]'#
 
 with warnings.catch_warnings(action="ignore",category=DeprecationWarning):
     api = overpass.API(user_agent="Ant Colony Simulation on Open Street Map (d00zyl1v3@gmail.com)", debug=False, timeout=(25,120))
@@ -65,7 +65,7 @@ for element in quarter["elements"]:
             geometry: list[dict[str,float]] = element["geometry"]
             for i in range(len(way_nodes)-1):
                 connections.append((way_nodes[i],way_nodes[i+1]))
-                is_house = needs_house and random.random() < 1/len(way_nodes)
+                is_house = needs_house and random.random() < 1/(len(way_nodes)-i)
                 if is_house: needs_house = False
                 if way_nodes[i] not in nodes.keys():
                     nodes[way_nodes[i]] = {
@@ -79,7 +79,7 @@ for element in quarter["elements"]:
                     "id": way_nodes[len(way_nodes)-1],
                     "lat": geometry[len(way_nodes)-1]["lat"],
                     "lon": geometry[len(way_nodes)-1]["lon"],
-                    "facility": None
+                    "facility": "nest" if needs_house else None 
                 }
     elif element["type"] == "relation" and "bounds" in element.keys():
         parsed_quarter["bounds"] = element["bounds"]
