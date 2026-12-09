@@ -66,8 +66,8 @@ for element in quarter["elements"]:
             for i in range(len(way_nodes)-1):
                 connections.append((way_nodes[i],way_nodes[i+1]))
                 is_house = needs_house and random.random() < 1/(len(way_nodes)-i)
-                if is_house: needs_house = False
                 if way_nodes[i] not in nodes.keys():
+                    if is_house: needs_house = False
                     nodes[way_nodes[i]] = {
                         "id": way_nodes[i],
                         "lat": geometry[i]["lat"],
